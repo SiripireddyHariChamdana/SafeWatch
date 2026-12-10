@@ -1598,25 +1598,24 @@
                         lastHistoryLng = longitude;
                         lastHistoryTime = now;
 
-                        // Log to history table
-                        navigator.getBattery().then(bt => {
-                            client.from('location_history').insert({
-                                user_id: currentUser.id,
-                                latitude,
-                                longitude,
-                                accuracy: accuracy || 0,
-                                battery_level: bt ? Math.round(bt.level * 100) : null,
-                                recorded_at: new Date().toISOString()
+                        const insertData = {
+                            user_id: currentUser.id,
+                            latitude,
+                            longitude,
+                            accuracy: accuracy || 0,
+                            recorded_at: new Date().toISOString()
+                        };
+
+                        if (typeof navigator.getBattery === 'function') {
+                            navigator.getBattery().then(bt => {
+                                if (bt) insertData.battery_level = Math.round(bt.level * 100);
+                                client.from('location_history').insert(insertData);
+                            }).catch(() => {
+                                client.from('location_history').insert(insertData);
                             });
-                        }).catch(() => {
-                            client.from('location_history').insert({
-                                user_id: currentUser.id,
-                                latitude,
-                                longitude,
-                                accuracy: accuracy || 0,
-                                recorded_at: new Date().toISOString()
-                            });
-                        });
+                        } else {
+                            client.from('location_history').insert(insertData);
+                        }
                     }
 
                     if(document.getElementById('home-gps')) {
