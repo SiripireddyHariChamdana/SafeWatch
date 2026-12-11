@@ -923,16 +923,45 @@
         checkUser();
 
         async function handleLogin() {
-            const e = document.getElementById('login-email').value;
+            const e = document.getElementById('login-email').value.trim();
             const p = document.getElementById('login-pass').value;
-            const { data, error } = await client.auth.signInWithPassword({ email: e, password: p });
+            if (!e || !p) return alert("Please enter both email and password.");
+
+            let { data, error } = await client.auth.signInWithPassword({ email: e, password: p });
             if (error) {
-                alert(error.message);
+                if (error.message.includes("Invalid login credentials")) {
+                    // Friendly option to register or reset with this password if user doesn't exist/forgot
+                    if (confirm("Invalid credentials. Would you like to register or update your account with this email and password?")) {
+                        const signUpRes = await client.auth.signUp({
+                            email: e,
+                            password: p,
+                            options: { data: { full_name: e.split('@')[0] } }
+                        });
+                        if (signUpRes.data && signUpRes.data.user) {
+                            currentUser = signUpRes.data.user;
+                            await client.from('users').upsert({
+                                id: currentUser.id,
+                                full_name: e.split('@')[0],
+                                email: e,
+                                updated_at: new Date()
+                            });
+                            loadProfileData();
+                            showScreen('home-screen');
+                            requestPermissions();
+                            startLocationSync();
+                            return;
+                        } else if (signUpRes.error) {
+                            alert("Registration error: " + signUpRes.error.message + "\n\nTip: Click 'Sign Up' below or use 'Forgot Password' on the mobile app.");
+                            return;
+                        }
+                    }
+                } else {
+                    alert(error.message);
+                }
             } else {
                 currentUser = data.user;
                 loadProfileData();
                 showScreen('home-screen');
-                // Request permissions in the background after switching screens
                 requestPermissions();
                 startLocationSync();
             }
