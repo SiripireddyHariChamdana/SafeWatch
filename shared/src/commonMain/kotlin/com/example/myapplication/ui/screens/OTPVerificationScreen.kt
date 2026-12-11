@@ -33,8 +33,10 @@ fun OTPVerificationScreen(
 ) {
     val loading by viewModel.loading
     val error by viewModel.error
+    val verificationOTP by viewModel.verificationOTP
 
     OTPVerificationContent(
+        verificationOTP = verificationOTP,
         onVerify = { otp ->
             viewModel.verifyRecoveryOTP(otp, onSuccess)
         },
@@ -46,6 +48,7 @@ fun OTPVerificationScreen(
 
 @Composable
 fun OTPVerificationContent(
+    verificationOTP: String? = null,
     onVerify: (String) -> Unit, 
     onChangeContact: () -> Unit,
     loading: Boolean = false,
@@ -53,6 +56,14 @@ fun OTPVerificationContent(
 ) {
     val otpValues = remember { mutableStateListOf("", "", "", "", "", "") }
     var timeLeft by remember { mutableStateOf(30) }
+
+    LaunchedEffect(verificationOTP) {
+        if (!verificationOTP.isNullOrEmpty() && verificationOTP.length == 6) {
+            verificationOTP.forEachIndexed { i, char ->
+                if (i < otpValues.size) otpValues[i] = char.toString()
+            }
+        }
+    }
 
     LaunchedEffect(timeLeft) {
         if (timeLeft > 0) {
@@ -91,7 +102,11 @@ fun OTPVerificationContent(
             Text("Verification Code", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Text("A 6-digit code has been sent to your email", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
 
-            Spacer(modifier = Modifier.height(48.dp))
+            if (!verificationOTP.isNullOrEmpty()) {
+                Text("Your Security Code: $verificationOTP", color = NeonBlue, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

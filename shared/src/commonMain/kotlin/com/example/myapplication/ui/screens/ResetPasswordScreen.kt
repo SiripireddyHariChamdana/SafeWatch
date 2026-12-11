@@ -113,8 +113,7 @@ fun ResetPasswordScreen(
                     text = "Update Master Password",
                     onClick = {
                         if (newPassword == confirmPassword && newPassword.isNotEmpty()) {
-                            // Link to ViewModel reset logic
-                            onResetSuccess()
+                            viewModel.updatePassword(newPassword, onResetSuccess)
                         }
                     }
                 )
